@@ -1,28 +1,26 @@
-import sqlite3
+import os
 from contextlib import contextmanager
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "finance.db"
-SCHEMA_PATH = BASE_DIR / "schema.sql"
+import psycopg
+from psycopg.rows import dict_row
+
+SCHEMA_PATH = Path(__file__).resolve().parent / "schema.sql"
 
 
 @contextmanager
-def get_connection(db_path=DB_PATH):
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    try:
+def get_connection(url=None):
+    url = url or os.environ.get("DATABASE_URL")
+
+    if not url:
+        raise RuntimeError("Chưa đặt biến môi trường DATABASE_URL")
+
+    with psycopg.connect(url, row_factory=dict_row) as conn:
         yield conn
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
 
 
-def init_db(db_path=DB_PATH):
+def init_db(url=None):
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
-    with get_connection(db_path) as conn:
-        conn.executescript(schema)
+
+    with get_connection(url) as conn:
+        conn.execute(schema)
