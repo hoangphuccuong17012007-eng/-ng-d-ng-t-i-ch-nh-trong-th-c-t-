@@ -1,7 +1,3 @@
+from .connection import get_connection, init_db
 
-init
- · PY
-from .connection import DB_PATH, get_connection, init_db
- 
-__all__ = ["DB_PATH", "get_connection", "init_db"]
- 
+__all__ = ["get_connection", "init_db"]
